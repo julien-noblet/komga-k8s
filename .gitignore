@@ -1,0 +1,8 @@
+.direnv/
+.pre-commit-config.yaml
+generated-manifests*.yaml
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db

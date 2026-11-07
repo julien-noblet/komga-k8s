@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: komga
+  namespace: komga
+  labels:
+    app: komga
+    app.kubernetes.io/name: komga
+spec:
+  selector:
+    app: komga
+  ports:
+    - name: http
+      port: 25600
+      targetPort: 25600
+      protocol: TCP
+  type: ClusterIP

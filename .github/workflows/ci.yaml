@@ -1,0 +1,27 @@
+name: Kubernetes CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Kustomize
+        uses: imranismail/setup-kustomize@v3
+
+      - name: Validate Base
+        run: kustomize build k8s/base > /dev/null
+
+      - name: Validate Prod Overlay
+        run: kustomize build k8s/overlays/prod > /dev/null
+
+      - name: Lint YAML
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          config_file: .yamllint.yaml

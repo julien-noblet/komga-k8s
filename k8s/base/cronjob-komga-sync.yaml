@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: komga-comics-sync
+  namespace: komga
+  labels:
+    app: komga-sync
+    app.kubernetes.io/name: komga-comics-sync
+    app.kubernetes.io/component: sync
+spec:
+  schedule: "0 6 * * *"  # Tous les jours à 06:00
+  suspend: false
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: komga-sync
+          annotations:
+            dscp-marker.io/class: "CS1"
+        spec:
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchExpressions:
+                      - key: app
+                        operator: In
+                        values:
+                          - komga
+                  topologyKey: kubernetes.io/hostname
+          restartPolicy: OnFailure
+          containers:
+            - name: rclone-sync
+              image: rclone/rclone:latest
+              command: ["/bin/sh", "/scripts/sync.sh"]
+              volumeMounts:
+                - name: komga-data
+                  mountPath: /data
+                - name: komga-config
+                  mountPath: /config
+                - name: rclone-config
+                  mountPath: /.config/rclone
+                  readOnly: true
+                - name: sync-script
+                  mountPath: /scripts
+                  readOnly: true
+              env:
+                - name: RCLONE_CONFIG
+                  value: "/.config/rclone/rclone.conf"
+                - name: RCLONE_NO_CHECK_CERTIFICATE
+                  value: "true"
+                - name: TZ
+                  value: "Europe/Paris"
+          volumes:
+            - name: komga-data
+              persistentVolumeClaim:
+                claimName: komga-data
+            - name: komga-config
+              persistentVolumeClaim:
+                claimName: komga-config
+            - name: rclone-config
+              secret:
+                secretName: rclone-config
+            - name: sync-script
+              configMap:
+                name: rclone-sync-script
+                defaultMode: 0755

@@ -1,0 +1,38 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: komga-secure
+  namespace: komga
+  labels:
+    app: komga
+    app.kubernetes.io/name: komga
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`komga.example.com`)
+      kind: Rule
+      priority: 1
+      services:
+        - name: komga
+          port: 25600
+  tls:
+    certResolver: acme
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: komga-local
+  namespace: komga
+  labels:
+    app: komga
+    app.kubernetes.io/name: komga
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`komga.local`)
+      kind: Rule
+      services:
+        - name: komga
+          port: 25600

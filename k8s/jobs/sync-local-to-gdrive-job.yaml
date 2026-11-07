@@ -1,0 +1,61 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: komga-sync-local-to-gdrive-
+  namespace: komga
+  labels:
+    app: komga-sync
+    sync-direction: local-to-gdrive
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: komga-sync
+        sync-direction: local-to-gdrive
+      annotations:
+        dscp-marker.io/class: "CS1"
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - komga
+              topologyKey: kubernetes.io/hostname
+      restartPolicy: Never
+      containers:
+        - name: rclone-sync
+          image: rclone/rclone:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Synchronisation manuelle /data -> Gdrive:/Comics..."
+              rclone mkdir Gdrive:/Comics || true
+              rclone sync /data Gdrive:/Comics \
+                --log-level INFO --stats 15s --stats-one-line --fast-list \
+                --transfers 12 --checkers 16 --drive-chunk-size 64M --buffer-size 32M \
+                --drive-pacer-min-sleep 10ms --drive-pacer-burst 100 --drive-use-trash=false \
+                --exclude ".DS_Store" --exclude "Thumbs.db" --exclude "*.tmp" --exclude "*.part"
+          env:
+            - name: RCLONE_CONFIG
+              value: "/.config/rclone/rclone.conf"
+            - name: RCLONE_NO_CHECK_CERTIFICATE
+              value: "true"
+          volumeMounts:
+            - name: komga-data
+              mountPath: /data
+            - name: rclone-config
+              mountPath: /.config/rclone
+              readOnly: true
+      volumes:
+        - name: komga-data
+          persistentVolumeClaim:
+            claimName: komga-data
+        - name: rclone-config
+          secret:
+            secretName: rclone-config

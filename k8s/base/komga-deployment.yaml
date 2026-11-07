@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: komga
+  namespace: komga
+  labels:
+    app: komga
+    app.kubernetes.io/name: komga
+    app.kubernetes.io/component: web
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: komga
+  template:
+    metadata:
+      labels:
+        app: komga
+      annotations:
+        pre.hook.backup.velero.io/container: komga
+        pre.hook.backup.velero.io/command: '["/bin/sh", "-c", "for db in /config/*.sqlite /config/*.db; do [ -f \"$db\" ] && sqlite3 \"$db\" \"PRAGMA wal_checkpoint(TRUNCATE);\" 2>/dev/null || true; done; sync"]'
+        pre.hook.backup.velero.io/timeout: 30s
+        pre.hook.backup.velero.io/on-error: Continue
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - amd64
+      containers:
+        - name: komga
+          image: ghcr.io/gotson/komga:latest
+          ports:
+            - containerPort: 25600
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: komga-config
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 25600
+            initialDelaySeconds: 45
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 25600
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "2Gi"
+              cpu: "2"
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: komga-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: komga-data
+      restartPolicy: Always

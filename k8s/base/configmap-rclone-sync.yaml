@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rclone-sync-script
+  namespace: komga
+data:
+  sync.sh: |
+    #!/bin/sh
+    set -e
+
+    echo "========================================="
+    echo "Début de la synchronisation Komga Comics"
+    echo "Date: $(date)"
+    echo "========================================="
+
+    GDRIVE_PATH="${GDRIVE_PATH:-Gdrive:/Comics}"
+    LOCAL_PATH="${LOCAL_PATH:-/data}"
+
+    CURRENT_HOUR=$(date +%H)
+
+    if [ "$CURRENT_HOUR" -ge 18 ] || [ "$CURRENT_HOUR" -le 2 ]; then
+      SYNC_DIRECTION="from-gdrive"
+      echo "Période soirée/nuit (${CURRENT_HOUR}h): Google Drive => Local"
+    else
+      SYNC_DIRECTION="to-gdrive"
+      echo "Période journée (${CURRENT_HOUR}h): Local => Google Drive"
+    fi
+
+    # Vérifier que le répertoire local existe
+    if [ ! -d "$LOCAL_PATH" ]; then
+      echo "ERREUR: Le répertoire $LOCAL_PATH n'existe pas!"
+      exit 1
+    fi
+
+    # Vérifier la connectivité Google Drive
+    echo "Vérification de la connexion à Google Drive..."
+    if ! rclone lsd Gdrive: > /dev/null 2>&1; then
+      echo "ERREUR: Impossible de se connecter à Google Drive!"
+      exit 1
+    fi
+
+    echo "Connexion à Google Drive réussie!"
+
+    # S'assurer que le dossier distant existe sur Google Drive
+    rclone mkdir "$GDRIVE_PATH" || true
+
+    # Checkpoint SQLite avant sync si des bases sqlite existent dans /config ou /data
+    for db in /config/*.sqlite /config/*.db; do
+      if [ -f "$db" ]; then
+        echo "Exécution du checkpoint SQLite sur $db..."
+        sqlite3 "$db" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null || true
+      fi
+    done
+    sync
+
+    # Synchronisation unidirectionnelle selon la direction déterminée
+    case "$SYNC_DIRECTION" in
+      "to-gdrive")
+        echo "Synchronisation: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
+        rclone sync "$LOCAL_PATH" "$GDRIVE_PATH" \
+          --log-level INFO \
+          --stats 15s \
+          --stats-one-line \
+          --fast-list \
+          --transfers 12 \
+          --checkers 16 \
+          --drive-chunk-size 64M \
+          --buffer-size 32M \
+          --drive-pacer-min-sleep 10ms \
+          --drive-pacer-burst 100 \
+          --drive-use-trash=false \
+          --exclude ".DS_Store" \
+          --exclude "Thumbs.db" \
+          --exclude "*.tmp" \
+          --exclude "*.part"
+        ;;
+
+      "from-gdrive")
+        echo "Synchronisation: Google Drive -> Local ($GDRIVE_PATH -> $LOCAL_PATH)"
+        rclone sync "$GDRIVE_PATH" "$LOCAL_PATH" \
+          --log-level INFO \
+          --stats 15s \
+          --stats-one-line \
+          --fast-list \
+          --transfers 12 \
+          --checkers 16 \
+          --drive-chunk-size 64M \
+          --buffer-size 32M \
+          --drive-pacer-min-sleep 10ms \
+          --drive-pacer-burst 100 \
+          --drive-use-trash=false \
+          --exclude ".DS_Store" \
+          --exclude "Thumbs.db" \
+          --exclude "*.tmp" \
+          --exclude "*.part"
+        ;;
+
+      *)
+        echo "ERREUR: Direction de synchronisation invalide: $SYNC_DIRECTION"
+        exit 1
+        ;;
+    esac
+
+    SYNC_EXIT_CODE=$?
+
+    if [ $SYNC_EXIT_CODE -eq 0 ]; then
+      echo "========================================="
+      echo "Synchronisation terminée avec succès!"
+      echo "Date: $(date)"
+      echo "========================================="
+    else
+      echo "========================================="
+      echo "ERREUR: La synchronisation a échoué avec le code $SYNC_EXIT_CODE"
+      echo "Date: $(date)"
+      echo "========================================="
+      exit $SYNC_EXIT_CODE
+    fi

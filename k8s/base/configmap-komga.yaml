@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: komga-config
+  namespace: komga
+data:
+  TZ: "Europe/Paris"
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
