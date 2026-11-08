@@ -5,22 +5,22 @@ namespace: komga
 
 # Note: secret-rclone.yaml est géré par setup-rclone-sync.sh
 resources:
-  - namespace.yaml
-  - configmap-komga.yaml
-  - configmap-rclone-sync.yaml
-  - pvcs.yaml
-  - komga-deployment.yaml
-  - komga-service.yaml
-  - komga-pdb.yaml
-  - cronjob-komga-sync.yaml
-  - ingressroutes.yaml
+- namespace.yaml
+- configmap-komga.yaml
+- configmap-rclone-sync.yaml
+- pvcs.yaml
+- komga-deployment.yaml
+- komga-service.yaml
+- komga-pdb.yaml
+- cronjob-komga-sync.yaml
+- ingressroutes.yaml
 
 labels:
-  - pairs:
-      app.kubernetes.io/managed-by: kustomize
-      app.kubernetes.io/part-of: komga-stack
+- pairs:
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/part-of: komga-stack
 
 images:
-  - digest: sha256:3ae42f88511211e0ec2637d88f3df1b709d07cfb093427e58444ae200a62608e
-    name: ghcr.io/gotson/komga
-    newName: ghcr.io/gotson/komga
+- digest: sha256:3ae42f88511211e0ec2637d88f3df1b709d07cfb093427e58444ae200a62608e
+  name: ghcr.io/gotson/komga
+  newName: ghcr.io/gotson/komga
