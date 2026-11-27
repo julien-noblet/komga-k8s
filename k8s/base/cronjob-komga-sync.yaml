@@ -42,8 +42,6 @@ spec:
               volumeMounts:
                 - name: komga-data
                   mountPath: /data
-                - name: komga-config
-                  mountPath: /config
                 - name: rclone-config
                   mountPath: /.config/rclone
                   readOnly: true
@@ -52,7 +50,7 @@ spec:
                   readOnly: true
               env:
                 - name: RCLONE_CONFIG
-                  value: "/.config/rclone/rclone.conf"
+                  value: "/tmp/rclone.conf"
                 - name: RCLONE_NO_CHECK_CERTIFICATE
                   value: "true"
                 - name: TZ
@@ -61,9 +59,6 @@ spec:
             - name: komga-data
               persistentVolumeClaim:
                 claimName: komga-data
-            - name: komga-config
-              persistentVolumeClaim:
-                claimName: komga-config
             - name: rclone-config
               secret:
                 secretName: rclone-config

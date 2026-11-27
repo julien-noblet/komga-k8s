@@ -32,6 +32,12 @@ data:
       exit 1
     fi
 
+    # Copier rclone.conf vers un chemin inscriptible (le secret est monté read-only)
+    if [ -f "/.config/rclone/rclone.conf" ]; then
+      cp "/.config/rclone/rclone.conf" "${RCLONE_CONFIG:-/tmp/rclone.conf}"
+      chmod 600 "${RCLONE_CONFIG:-/tmp/rclone.conf}"
+    fi
+
     # Vérifier la connectivité Google Drive
     echo "Vérification de la connexion à Google Drive..."
     if ! rclone lsd Gdrive: > /dev/null 2>&1; then
@@ -44,20 +50,11 @@ data:
     # S'assurer que le dossier distant existe sur Google Drive
     rclone mkdir "$GDRIVE_PATH" || true
 
-    # Checkpoint SQLite avant sync si des bases sqlite existent dans /config ou /data
-    for db in /config/*.sqlite /config/*.db; do
-      if [ -f "$db" ]; then
-        echo "Exécution du checkpoint SQLite sur $db..."
-        sqlite3 "$db" "PRAGMA wal_checkpoint(TRUNCATE);" 2>/dev/null || true
-      fi
-    done
-    sync
-
-    # Synchronisation unidirectionnelle selon la direction déterminée
+    # Copie unidirectionnelle non-destructive selon la direction déterminée
     case "$SYNC_DIRECTION" in
       "to-gdrive")
-        echo "Synchronisation: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
-        rclone sync "$LOCAL_PATH" "$GDRIVE_PATH" \
+        echo "Copie: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
+        rclone copy "$LOCAL_PATH" "$GDRIVE_PATH" \
           --log-level INFO \
           --stats 15s \
           --stats-one-line \
@@ -68,7 +65,6 @@ data:
           --buffer-size 32M \
           --drive-pacer-min-sleep 10ms \
           --drive-pacer-burst 100 \
-          --drive-use-trash=false \
           --exclude ".DS_Store" \
           --exclude "Thumbs.db" \
           --exclude "*.tmp" \
@@ -76,8 +72,8 @@ data:
         ;;
 
       "from-gdrive")
-        echo "Synchronisation: Google Drive -> Local ($GDRIVE_PATH -> $LOCAL_PATH)"
-        rclone sync "$GDRIVE_PATH" "$LOCAL_PATH" \
+        echo "Copie: Google Drive -> Local ($GDRIVE_PATH -> $LOCAL_PATH)"
+        rclone copy "$GDRIVE_PATH" "$LOCAL_PATH" \
           --log-level INFO \
           --stats 15s \
           --stats-one-line \
@@ -88,7 +84,6 @@ data:
           --buffer-size 32M \
           --drive-pacer-min-sleep 10ms \
           --drive-pacer-burst 100 \
-          --drive-use-trash=false \
           --exclude ".DS_Store" \
           --exclude "Thumbs.db" \
           --exclude "*.tmp" \
