@@ -1,8 +1,13 @@
-.direnv/
+.devenv*
+devenv.local.nix
+devenv.local.yaml
 .pre-commit-config.yaml
+result
 generated-manifests*.yaml
 *.tmp
 *.bak
 *~
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db
