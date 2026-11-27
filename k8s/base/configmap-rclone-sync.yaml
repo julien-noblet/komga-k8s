@@ -16,16 +16,6 @@ data:
     GDRIVE_PATH="${GDRIVE_PATH:-Gdrive:/Comics}"
     LOCAL_PATH="${LOCAL_PATH:-/data}"
 
-    CURRENT_HOUR=$(date +%H)
-
-    if [ "$CURRENT_HOUR" -ge 18 ] || [ "$CURRENT_HOUR" -le 2 ]; then
-      SYNC_DIRECTION="from-gdrive"
-      echo "Période soirée/nuit (${CURRENT_HOUR}h): Google Drive => Local"
-    else
-      SYNC_DIRECTION="to-gdrive"
-      echo "Période journée (${CURRENT_HOUR}h): Local => Google Drive"
-    fi
-
     # Vérifier que le répertoire local existe
     if [ ! -d "$LOCAL_PATH" ]; then
       echo "ERREUR: Le répertoire $LOCAL_PATH n'existe pas!"
@@ -50,51 +40,23 @@ data:
     # S'assurer que le dossier distant existe sur Google Drive
     rclone mkdir "$GDRIVE_PATH" || true
 
-    # Copie unidirectionnelle non-destructive selon la direction déterminée
-    case "$SYNC_DIRECTION" in
-      "to-gdrive")
-        echo "Copie: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
-        rclone copy "$LOCAL_PATH" "$GDRIVE_PATH" \
-          --log-level INFO \
-          --stats 15s \
-          --stats-one-line \
-          --fast-list \
-          --transfers 12 \
-          --checkers 16 \
-          --drive-chunk-size 64M \
-          --buffer-size 32M \
-          --drive-pacer-min-sleep 10ms \
-          --drive-pacer-burst 100 \
-          --exclude ".DS_Store" \
-          --exclude "Thumbs.db" \
-          --exclude "*.tmp" \
-          --exclude "*.part"
-        ;;
-
-      "from-gdrive")
-        echo "Copie: Google Drive -> Local ($GDRIVE_PATH -> $LOCAL_PATH)"
-        rclone copy "$GDRIVE_PATH" "$LOCAL_PATH" \
-          --log-level INFO \
-          --stats 15s \
-          --stats-one-line \
-          --fast-list \
-          --transfers 12 \
-          --checkers 16 \
-          --drive-chunk-size 64M \
-          --buffer-size 32M \
-          --drive-pacer-min-sleep 10ms \
-          --drive-pacer-burst 100 \
-          --exclude ".DS_Store" \
-          --exclude "Thumbs.db" \
-          --exclude "*.tmp" \
-          --exclude "*.part"
-        ;;
-
-      *)
-        echo "ERREUR: Direction de synchronisation invalide: $SYNC_DIRECTION"
-        exit 1
-        ;;
-    esac
+    # Copie unidirectionnelle non-destructive Local -> Google Drive
+    echo "Copie: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
+    rclone copy "$LOCAL_PATH" "$GDRIVE_PATH" \
+      --log-level INFO \
+      --stats 15s \
+      --stats-one-line \
+      --fast-list \
+      --transfers 12 \
+      --checkers 16 \
+      --drive-chunk-size 64M \
+      --buffer-size 32M \
+      --drive-pacer-min-sleep 10ms \
+      --drive-pacer-burst 100 \
+      --exclude ".DS_Store" \
+      --exclude "Thumbs.db" \
+      --exclude "*.tmp" \
+      --exclude "*.part"
 
     SYNC_EXIT_CODE=$?
 
