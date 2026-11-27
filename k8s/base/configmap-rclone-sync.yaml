@@ -40,9 +40,9 @@ data:
     # S'assurer que le dossier distant existe sur Google Drive
     rclone mkdir "$GDRIVE_PATH" || true
 
-    # Copie unidirectionnelle non-destructive Local -> Google Drive
-    echo "Copie: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
-    rclone copy "$LOCAL_PATH" "$GDRIVE_PATH" \
+    # Synchronisation unidirectionnelle Local -> Google Drive
+    echo "Synchronisation: Local -> Google Drive ($LOCAL_PATH -> $GDRIVE_PATH)"
+    rclone sync "$LOCAL_PATH" "$GDRIVE_PATH" \
       --log-level INFO \
       --stats 15s \
       --stats-one-line \
