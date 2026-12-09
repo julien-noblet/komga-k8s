@@ -21,6 +21,6 @@ labels:
     app.kubernetes.io/part-of: komga-stack
 
 images:
-- digest: sha256:e4198a0d529d2be70bee5012484538154897c2d3071043b133bdaeacb806444e
+- digest: sha256:3585021bc37f2a6dd4247c7501c918cf5d760f4e20aaded6cbdc02730369e115
   name: ghcr.io/gotson/komga
   newName: ghcr.io/gotson/komga
