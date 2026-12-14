@@ -3,7 +3,7 @@
 NAMESPACE := komga
 OVERLAY := k8s/overlays/prod
 KOMGA_IMAGE_NAME := ghcr.io/gotson/komga
-KOMGA_IMAGE_TAG ?= latest
+KOMGA_IMAGE_TAG ?= 1.30.3
 
 help: ## Afficher l'aide
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}'

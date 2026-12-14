@@ -12,6 +12,7 @@ resources:
 - komga-deployment.yaml
 - komga-service.yaml
 - komga-pdb.yaml
+- networkpolicies.yaml
 - cronjob-komga-sync.yaml
 - ingressroutes.yaml
 

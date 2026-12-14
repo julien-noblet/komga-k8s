@@ -5,14 +5,12 @@
   ],
   "platformAutomerge": false,
   "ignoreTests": true,
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^k8s/.*\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
-    {
-      "description": "Image managed via nightly kustomize digest workflow",
-      "matchPackageNames": [
-        "ghcr.io/gotson/komga"
-      ],
-      "enabled": false
-    },
     {
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["minor", "patch", "digest"],

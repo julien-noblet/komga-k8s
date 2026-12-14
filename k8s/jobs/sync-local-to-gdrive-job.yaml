@@ -17,6 +17,7 @@ spec:
       annotations:
         dscp-marker.io/class: "CS1"
     spec:
+      priorityClassName: homelab-high
       affinity:
         podAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -30,7 +31,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: rclone-sync
-          image: rclone/rclone:latest
+          image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -46,6 +47,13 @@ spec:
               value: "/.config/rclone/rclone.conf"
             - name: RCLONE_NO_CHECK_CERTIFICATE
               value: "true"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "1"
           volumeMounts:
             - name: komga-data
               mountPath: /data

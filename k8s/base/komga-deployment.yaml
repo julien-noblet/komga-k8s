@@ -26,6 +26,7 @@ spec:
         pre.hook.backup.velero.io/timeout: 30s
         pre.hook.backup.velero.io/on-error: Continue
     spec:
+      priorityClassName: homelab-high
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -37,7 +38,7 @@ spec:
                       - amd64
       containers:
         - name: komga
-          image: ghcr.io/gotson/komga:latest
+          image: ghcr.io/gotson/komga:1.30.3
           ports:
             - containerPort: 25600
               protocol: TCP
