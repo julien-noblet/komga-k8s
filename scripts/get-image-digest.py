@@ -56,6 +56,12 @@ def parse_www_authenticate(header_value: str) -> Tuple[str, Dict[str, str]]:
     return scheme, params
 
 
+def validate_https_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"URL non autorisée (schéma https requis): {url}")
+
+
 def get_bearer_token(realm: str, service: str = "", scope: str = "") -> str:
     query = {}
     if service:
@@ -67,6 +73,7 @@ def get_bearer_token(realm: str, service: str = "", scope: str = "") -> str:
     if query:
         url = f"{realm}?{urllib.parse.urlencode(query)}"
 
+    validate_https_url(url)
     request = urllib.request.Request(url)
 
     username = os.getenv("REGISTRY_USERNAME", "")
@@ -84,6 +91,7 @@ def get_bearer_token(realm: str, service: str = "", scope: str = "") -> str:
         request.add_header("Authorization", f"Basic {auth}")
 
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(request) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
@@ -105,10 +113,12 @@ def request_manifest_headers(
     registry: str, repository: str, tag: str, token: str = ""
 ) -> urllib.response.addinfourl:
     manifest_url = f"https://{registry}/v2/{repository}/manifests/{tag}"
+    validate_https_url(manifest_url)
     request = urllib.request.Request(manifest_url, method="HEAD")
     request.add_header("Accept", ACCEPT_HEADER)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     return urllib.request.urlopen(request)
 
 
