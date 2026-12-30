@@ -27,6 +27,14 @@ spec:
         pre.hook.backup.velero.io/on-error: Continue
     spec:
       priorityClassName: homelab-high
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -39,9 +47,20 @@ spec:
       containers:
         - name: komga
           image: ghcr.io/gotson/komga:1.30.3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 25600
               protocol: TCP
+          env:
+            - name: HOME
+              value: /tmp
           envFrom:
             - configMapRef:
                 name: komga-config
@@ -50,6 +69,8 @@ spec:
               mountPath: /config
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
           livenessProbe:
             httpGet:
               path: /actuator/health
@@ -80,4 +101,6 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: komga-data
+        - name: tmp
+          emptyDir: {}
       restartPolicy: Always
